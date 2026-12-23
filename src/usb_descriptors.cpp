@@ -27,6 +27,7 @@
 #include "tusb.h"
 #include "config.h"
 #include "usb.h"
+#include "switch_register_usb.h"
 #include "switch_settings.h"
 
 #ifndef ENABLE_SERIAL
@@ -127,6 +128,9 @@ tusb_desc_device_t desc_device =
 // Invoked when received GET DEVICE DESCRIPTOR
 // Application return pointer to descriptor
 uint8_t const *tud_descriptor_device_cb(void) {
+    if (switch_register_active()) {
+        return switch_register_device_descriptor();
+    }
     if (is_switch_pro_mode()) {
         desc_device.bcdUSB = 0x0200;
         desc_device.bDeviceClass = 0x00;
@@ -449,6 +453,9 @@ static uint8_t const descriptor_keyboard_only[] = {
 // Descriptor contents must exist long enough for transfer to complete
 uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
     (void) index; // for multiple configurations
+    if (switch_register_active()) {
+        return switch_register_config_descriptor();
+    }
     if (is_switch_pro_mode()) {
         // Endpoint bInterval bytes (IN, OUT) follow the report cadence setting.
         const uint8_t interval = switch_settings_usb_interval();
@@ -932,6 +939,9 @@ uint8_t const *tud_hid_descriptor_report_cb(uint8_t itf) {
     if (itf == usb_keyboard_instance()) return desc_hid_report_kbd;
 #endif
     (void) itf;
+    if (switch_register_active()) {
+        return switch_register_hid_descriptor();
+    }
     if (is_switch_pro_mode()) {
         return desc_hid_report_switch_pro;
     }
@@ -964,6 +974,17 @@ static uint16_t _desc_str[60 + 1];
 uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
     (void) langid;
     size_t chr_count;
+
+    if (switch_register_active() && index != STRID_LANGID) {
+        const char *text = switch_register_string(index);
+        if (text == nullptr) return NULL;
+        chr_count = strlen(text);
+        for (size_t i = 0; i < chr_count; i++) {
+            _desc_str[1 + i] = text[i];
+        }
+        _desc_str[0] = (uint16_t) ((TUSB_DESC_STRING << 8) | (2 * chr_count + 2));
+        return _desc_str;
+    }
 
     if (is_switch_pro_mode()) {
         string_desc_arr[1] = "Nintendo Co., Ltd.";
@@ -1108,6 +1129,7 @@ TU_VERIFY_STATIC(sizeof(desc_ms_os_20) == MS_OS_20_DESC_LEN, "MS OS 2.0 descript
 // platform capability, then issues this vendor request to fetch the
 // descriptor set itself.
 bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request) {
+    if (switch_register_active()) return switch_register_vendor_control(rhport, stage, request);
     if (!wake_enabled()) return false;
     if (stage != CONTROL_STAGE_SETUP) return true;
     if (request->bmRequestType_bit.type != TUSB_REQ_TYPE_VENDOR) return false;

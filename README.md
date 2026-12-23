@@ -20,25 +20,28 @@ This fork of [awalol/DS5Dongle](https://github.com/awalol/DS5Dongle) adds a **Ni
 - **Vibration strength** (Switch mode). Mute + D-pad ↑/↓ steps through levels 0–5: 0 is off, then 20 % steps. The default is 3 (60 %), and 5 matches the old strength. The level shows on the DualSense player LEDs, with a short test pulse.
 - **Trigger modes** (Switch mode). Mute + D-pad →/← cycles 1 Normal, 2 Click, 3 Short (button-like) and 4 Auto (vibrating). These use DualSense adaptive trigger effects, and ZL/ZR fire at the matching point of the travel. The mode number shows as mute LED blinks. Both settings are saved in flash.
 - **Switch 2 wake from sleep** (Switch mode). Press PS while the console sleeps and the console turns on. Then press PS once more to reconnect the DualSense.
-  - A wired Pro Controller cannot wake a Switch 2, but a Joy-Con 2's BLE wake beacon can. The dongle learns that beacon once, then replays it from the Joy-Con's address.
-  - **Learn once:** plug the dongle into a PC or charger (not the dock), connect the DualSense and hold **Create + Options + △ for 3 s**. The LED blinks slowly. Put the console to sleep and press HOME on a detached Joy-Con 2. The LED blinks 5× fast when the beacon is saved.
+  - A wired Pro Controller cannot wake a Switch 2, but the BLE beacon of a registered Joy-Con 2 or Pro Controller 2 can. The dongle registers **itself** with the console over USB (method from [david419kr/Pico-NS2-Waker](https://github.com/david419kr/Pico-NS2-Waker)) and sends that beacon from its own address. No Joy-Con is needed.
+  - **Register once:** plug the dongle into the dock in Switch mode with the console **awake**. It registers by itself after about 2 s: USB drops out for a few seconds, then the LED blinks 5× fast. If it did not, or for another Switch 2, hold **Create + Options + △ for 3 s** while docked and awake. LED: 3 fast blinks = only the console's address was received, 2 = failed.
+  - If the console does not wake and the DualSense stays connected, press PS again once the LED stops blinking.
+  - The earlier method (learning a Joy-Con 2's beacon) is kept in the [`wake-joycon-learn` branch](https://github.com/DoorWarning/DS5Dongle_switch2/tree/wake-joycon-learn) and the [`switch-v5` release](https://github.com/DoorWarning/DS5Dongle_switch2/releases/tag/switch-v5). A beacon learned with v5 stays in flash, so going back to v5 works without learning again.
   - **Why PS twice:** when the console wakes, the dock cycles USB power, which reboots the dongle and drops the DualSense link.
 - In Switch mode the dongle stays on the USB bus without a controller, so the Switch sees an idle wired Pro Controller.
 - **Charging dock** (off by default, set in the manager). When the DualSense goes on its charging dock, the dongle can disconnect it (PC and NS mode), and in NS mode it can put the Switch to sleep first (holds HOME, then picks Sleep Mode). It reacts only when the controller is put on the dock while connected.
 - **Response speed** (Switch mode). The input report interval to the Switch can be set from 15 ms (a real Pro Controller, the default) down to 1 ms in the manager. Below 15 ms the USB endpoint is polled every 1 ms (applied after replugging). Tested on a Switch 2 at 5 ms and 1 ms, including gyro aiming.
-- **PC manager app:** [DS5 Dongle Manager](https://github.com/DoorWarning/ds5_dongle_manager) switches PC/NS mode, edits the PC settings, and in NS mode edits vibration (1 % steps), each trigger mode's L2/R2 effect and fire point, turbo, response speed, and macros step by step. It can also learn or forget the wake beacon.
+- **PC manager app:** [DS5 Dongle Manager](https://github.com/DoorWarning/ds5_dongle_manager) switches PC/NS mode, edits the PC settings, and in NS mode edits vibration (1 % steps), each trigger mode's L2/R2 effect and fire point, turbo, response speed, and macros step by step. It also shows and forgets the Switch 2 registration used for wake.
 
 Details and findings, in Korean: [README.KO.md](./README.KO.md).
 
 ### Status
 
-Tested on one Switch 2 in the official dock, with a Pico 2 W and a DualSense. Sleep wake works only on the Switch 2, because it uses the Joy-Con 2 BLE beacon; a Switch 1 wakes a different way (classic Bluetooth paging), which this fork does not support. Switch Pro mode may also work on a Switch 1, in Switch 2 handheld mode over USB-C, or with other docks, but none of these were tested. PC mode is unchanged from upstream, apart from about 1.5 KB of extra RAM. That RAM is tight: core1's opus allocations leave only a few KB of heap.
+Tested on one Switch 2 in the official dock, with a Pico 2 W and a DualSense. Sleep wake works only on the Switch 2, because it uses the BLE beacon of Switch 2 controllers; a Switch 1 wakes a different way (classic Bluetooth paging), which this fork does not support. Switch Pro mode may also work on a Switch 1, in Switch 2 handheld mode over USB-C, or with other docks, but none of these were tested. PC mode is unchanged from upstream, apart from about 1.5 KB of extra RAM. That RAM is tight: core1's opus allocations leave only a few KB of heap.
 
 ### Credits and license
 
 - [awalol/DS5Dongle](https://github.com/awalol/DS5Dongle): the base firmware (MIT).
 - [Demogorgon314/DS5Dongle](https://github.com/Demogorgon314/DS5Dongle): the Switch Pro mode and HD rumble code (MIT).
 - [alexvnesta/switch2controller](https://github.com/alexvnesta/switch2controller): research on the Switch 2 BLE wake beacon.
+- [david419kr/Pico-NS2-Waker](https://github.com/david419kr/Pico-NS2-Waker): registering the dongle with a Switch 2 over USB, method and data (MIT).
 
 The code is MIT, except `src/audio.cpp`, which is MPL-2.0. Bundled and linked components are listed in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 

@@ -35,6 +35,7 @@
 #endif
 #include "switch_pro.h"
 #include "mode_toggle.h"
+#include "switch_register_usb.h"
 #include "switch_wake.h"
 #if DS5_BLE_SCAN
 #include "ble_scan.h"
@@ -156,7 +157,7 @@ void __not_in_flash_func(on_bt_data)(CHANNEL_TYPE channel, uint8_t *data, uint16
         }
         const auto *st = reinterpret_cast<const USBGetStateData *>(data + 3);
         mode_toggle_on_input(st->ButtonCreate, st->ButtonOptions, st->ButtonMute);
-        switch_wake_on_input(st->ButtonCreate, st->ButtonOptions, st->ButtonTriangle);
+        switch_wake_on_input(st->ButtonCreate, st->ButtonOptions, st->ButtonTriangle, st->ButtonHome);
 
         if (dock_disconnect(data[56])) {
             return;
@@ -250,6 +251,10 @@ uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t
     (void) report_type;
     (void) buffer;
     (void) reqlen;
+
+    if (switch_register_active()) {
+        return switch_register_get_report(report_id, buffer, reqlen);
+    }
 
     if (report_id == COMPANION_REPORT_ID && !is_switch_pro_mode()) {
         return companion_feature_get(buffer, reqlen);
@@ -361,6 +366,11 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t rep
     (void) report_type;
     (void) buffer;
     (void) bufsize;
+
+    if (switch_register_active()) {
+        switch_register_hid_out(report_id, buffer, bufsize);
+        return;
+    }
 
     if (report_id == COMPANION_REPORT_ID && !is_switch_pro_mode()) {
         companion_feature_set(buffer, bufsize);
@@ -494,7 +504,9 @@ int main() {
 #if ENABLE_DEBUG
         debug_log_core1_stack_usage();
 #endif
-        if (is_switch_pro_mode()) {
+        if (switch_register_active()) {
+            switch_register_task();
+        } else if (is_switch_pro_mode()) {
             switch_pro_task();
         } else {
             interrupt_loop();

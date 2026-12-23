@@ -8,6 +8,7 @@ This firmware combines code under several licenses. Each component keeps its own
 |---|---|---|
 | DS5Dongle (awalol and contributors) | most of `src/`, `tools/`, `cmake/` | MIT, see [LICENSE](./LICENSE) |
 | Switch Pro mode / HD rumble (Demogorgon314, `ds5-to-switchpro` branch of a DS5Dongle fork) | `src/switch_pro.*`, `src/switch_hd_rumble.*`, `src/switch_hd_haptics.*`, `src/switch_pro_descriptors.inc`, `tests/` | MIT (same as the repository) |
+| Switch 2 registration protocol and data (david419kr, [Pico-NS2-Waker](https://github.com/david419kr/Pico-NS2-Waker)) | `src/switch_register.cpp`, wake beacon in `src/switch_wake.cpp` | MIT, Copyright (c) 2026 david419kr |
 | Audio pipeline (awalol) | `src/audio.cpp` | **MPL-2.0**: modified copies of this file must stay under MPL-2.0 with source available. See <https://mozilla.org/MPL/2.0/> |
 | USB descriptors (HiFiPhile) | `src/usb_descriptors.cpp` | MIT, notice in the file header |
 | TinyUSB config template (Ha Thach) | `src/tusb_config.h` | MIT, notice in the file header |

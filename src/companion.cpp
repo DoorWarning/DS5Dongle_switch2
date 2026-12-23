@@ -32,15 +32,16 @@ bool ds_mode();                       // usb_descriptors.cpp
 
 namespace {
 
-constexpr uint8_t PROTOCOL_VERSION = 4; // 2: NS settings, macro editing, wake learn; 3: report cadence, latency;
-                                        // 4: PC-mode report moved to 0xFE with COMPANION_MAGIC
+constexpr uint8_t PROTOCOL_VERSION = 5; // 2: NS settings, macro editing, wake learn; 3: report cadence, latency;
+                                        // 4: PC-mode report moved to 0xFE with COMPANION_MAGIC;
+                                        // 5: wake registers over USB instead of learning a Joy-Con 2 beacon
 constexpr uint32_t MODE_SWITCH_DELAY_MS = 300; // let the host read the reply first
 
 enum Command : uint8_t {
     CMD_GET_INFO = 0x01,
     CMD_SET_MODE = 0x02,
-    CMD_WAKE_LEARN = 0x03,  // payload [1 start / 0 cancel]; the Pico LED blinks slowly while learning
-    CMD_WAKE_FORGET = 0x04, // erase the learned wake beacon
+    CMD_WAKE_LEARN = 0x03,  // payload [1]: register with the Switch 2 the dongle is plugged into
+    CMD_WAKE_FORGET = 0x04, // forget that Switch 2
     // Switch Pro mode only (STATUS_WRONG_MODE otherwise). The app reads and
     // writes NsSettings in CHUNK-byte pieces, then applies it in one go.
     CMD_NS_SETTINGS_READ = 0x10,  // [offset] -> [total size, bytes...]
@@ -53,6 +54,7 @@ enum Command : uint8_t {
     CMD_MACRO_EDIT_BEGIN = 0x22,  // [slot]
     CMD_MACRO_EDIT_WRITE = 0x23,  // [offset u16, event bytes...]
     CMD_MACRO_EDIT_COMMIT = 0x24, // [count u16]; 0 clears the slot
+    CMD_WAKE_RECORD = 0x31,       // [offset] -> [total size, bytes...] of the stored registration and its trace
     CMD_LATENCY = 0x30,           // -> [DS5 input Hz u16, report Hz u16, input age us u16, USB bInterval]
 };
 
@@ -106,8 +108,8 @@ uint16_t get_info(uint8_t *out, uint16_t max) {
     }
     uint8_t flags = 0;
     if (bt_is_connected()) flags |= INFO_DS5_CONNECTED;
-    if (switch_wake_beacon_learned()) flags |= INFO_WAKE_BEACON;
-    if (switch_wake_learning()) flags |= INFO_WAKE_LEARNING;
+    if (switch_wake_registered()) flags |= INFO_WAKE_BEACON;
+    if (switch_wake_registering()) flags |= INFO_WAKE_LEARNING;
 #if ENABLE_SERIAL
     flags |= INFO_SERIAL_BUILD;
 #endif
@@ -151,12 +153,27 @@ uint16_t companion_handle(const uint8_t *request, uint16_t request_len, uint8_t 
             if (len < 1 || payload[0] > 1) {
                 status = STATUS_BAD_ARGS;
             } else {
-                switch_wake_set_learning(payload[0] == 1);
+                if (payload[0] == 1) {
+                    switch_wake_register();
+                }
             }
             break;
         case CMD_WAKE_FORGET:
             switch_wake_forget();
             break;
+        case CMD_WAKE_RECORD: {
+            uint8_t size = 0;
+            const uint8_t *record = switch_wake_record(size);
+            if (len < 1 || payload[0] >= size || data_max < CHUNK + 1) {
+                status = STATUS_BAD_ARGS;
+            } else {
+                const uint8_t n = std::min<uint8_t>(CHUNK, size - payload[0]);
+                data[0] = size;
+                memcpy(data + 1, record + payload[0], n);
+                data_len = 1 + n;
+            }
+            break;
+        }
         case CMD_DOCK: {
             Config_body &cfg = get_config();
             if (len >= 1 && (payload[0] > 1 || (len >= 2 && payload[1] > 1))) {

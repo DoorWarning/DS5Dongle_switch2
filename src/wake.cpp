@@ -161,6 +161,9 @@ bool wake_host_suspended(void) {
 }
 
 void wake_on_bt_connect(void) {
+    // Connected after the host suspended, i.e. by the user to wake it: the pending
+    // disconnect was meant for a controller left on from before.
+    suspend_at_us = 0;
     if (!wake_enabled()) return;
     critical_section_enter_blocking(&wake_cs);
     const bool should_wake = host_suspended &&

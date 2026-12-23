@@ -806,6 +806,13 @@ void switch_pro_init() {
     switch_hd_haptics_stop();
 }
 
+void switch_pro_usb_reset() {
+    switch_pro_usb_enabled = false;
+    switch_pro_imu_enabled = false;
+    switch_pro_pending_report_ready = false;
+    switch_hd_haptics_stop();
+}
+
 void switch_pro_on_ds5_input(const USBGetStateData &ds5) {
     switch_pro_last_input_us = time_us_32();
     latency_inputs++;

@@ -314,8 +314,7 @@ void ble_scan_on_hci_event(uint8_t packet_type, const uint8_t *packet, uint16_t 
 void ble_scan_task() {
     if (store_requested) {
         store_requested = false;
-        const bool ok = switch_wake_store_beacon(beacon_addr, beacon_data);
-        printf("[BLE] wake beacon %s for Switch mode\n", ok ? "SAVED to flash" : "save FAILED");
+        printf("[BLE] wake beacon captured (not stored: wake registers over USB now)\n");
     }
     if (step == Step::Running && waiting_opcode == 0) {
         poll_serial_key();
